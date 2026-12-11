@@ -65,7 +65,6 @@ function weatherKind(code) {
 function season(d) {
   const m = d.getMonth(), day = d.getDate();
   if ((m === 11 && day === 31) || (m === 0 && day <= 2)) return "newyear";
-  if (m === 11) return "winter";
   if (m === 9 || (m === 10 && day <= 7)) return "halloween";
   if (m === 1 && day === 14) return "valentine";
   return null;
@@ -385,7 +384,7 @@ export default class Office extends View {
     // Employee of the Month and the remote call in the first odd spots, and plants hanging
     // between. Either side of the room, where the strip is wide: furniture and more windows.
     const winH = Math.max(36, Math.min(96, rail - 44));
-    const weather = this.weather ?? (when === "winter" ? "snow" : null);
+    const weather = this.weather ?? null;
     const turns = new Map(all.map((t) => [t.address, t.turn ?? 0]));
     const star = [...list].sort((a, b) => (turns.get(b.address) ?? 0) - (turns.get(a.address) ?? 0))[0];
     const remotes = list.filter((a) => remote(a.address)).map((a) => ({
@@ -400,7 +399,8 @@ export default class Office extends View {
       ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;
-    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
+    const boardX = Math.round((g.start + g.end) / 2 - 75);
+    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX], [boardX - 14, boardX + 164]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
     let pictures = 0, windows = 0;
@@ -439,7 +439,7 @@ export default class Office extends View {
     const count = (st) => list.filter((a) => a.status === st).length;
     const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
     const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
-    els.push(D.whiteboard(zoneX, 14, [
+    els.push(D.whiteboard(boardX, 14, [
       ["#4a90e0", `WORKING  ${count("working")}`],
       ["#4faa68", `DONE     ${count("done")}`],
       ["#e86a6a", `BLOCKED  ${count("blocked")}`],
@@ -451,7 +451,6 @@ export default class Office extends View {
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));
-    if (when === "winter" || when === "newyear") els.push(...D.stringLights(W, 2));
     if (when === "newyear") els.push(D.banner(W, rail - 30, "HAPPY NEW YEAR", "#a98be8"));
     if (when === "valentine") els.push(D.banner(W, rail - 30, "♥  HAPPY VALENTINE'S  ♥", "#f08fa8"));
     return els;
@@ -470,7 +469,7 @@ export default class Office extends View {
       ...(at.lamp == null ? [] : [A.still("floorlamp", at.lamp, f)]),
       ...(at.tree == null ? [] : [A.still("cattree", at.tree, f), A.still("t-catbowl", at.tree - 6 * S, f + 5 * S), A.still("t-yarn", at.tree + 30 * S, f + 6 * S)]),
       A.still("monstera", at.plantR, f),
-      when === "winter" ? A.still("xmastree", at.plantL - 5 * S, f) : A.still("fig", at.plantL, f),
+      A.still("fig", at.plantL, f),
     ];
     if (when === "halloween") els.push(
       A.still("pumpkin", at.plantL + 14 * S, f + 4 * S), A.still("pumpkin", at.plantR - 16 * S, f + 4 * S),
@@ -768,7 +767,6 @@ export default class Office extends View {
     const S = g.S;
     const [sx, sy, sw, sh] = A.DESK.screen;
     const els = [div().absolute().left(0).top(0).w(W).h(H).bg("#1c1440").opacity(0.42)];
-    if (when === "winter" || when === "newyear") els.push(...D.stringLights(W, 2));
     if (g.at.lamp != null) {
       const lx = g.at.lamp + A.w("floorlamp") / 2, ly = g.floorY - A.h("floorlamp") + 8 * S;
       els.push(div().absolute().left(lx - 34 * S).top(ly - 26 * S).size(68 * S).rounded_full().bg("#ffd98a").opacity(0.16));
