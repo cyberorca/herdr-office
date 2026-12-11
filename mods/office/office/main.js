@@ -405,7 +405,8 @@ export default class Office extends View {
       ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;
-    const boardX = Math.round((g.start + g.end) / 2 - 75);
+    // Centered on the gap between the 3rd and 4th desks (Dio and Karno), kept inside the room.
+    const boardX = Math.round(Math.min(g.x0 + 3 * g.slot, g.end - 90) - 60 - 45);
     const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX], [boardX - 14, boardX + 164]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
@@ -445,7 +446,7 @@ export default class Office extends View {
     const count = (st) => list.filter((a) => a.status === st).length;
     const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
     const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
-    els.push(D.whiteboard(boardX, 14, [
+    els.push(D.whiteboard(boardX, 7, [
       ["#4a90e0", `WORKING  ${count("working")}`],
       ["#4faa68", `DONE     ${count("done")}`],
       ["#e86a6a", `BLOCKED  ${count("blocked")}`],

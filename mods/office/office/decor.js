@@ -93,15 +93,15 @@ export function clock(x, y, text) {
 }
 
 export function whiteboard(x, y, rows) {
-  return div().absolute().left(x).top(y).w(150)
-    .child(div().w(150).p(6).pt(8).bg(PAPER).border_3().border_color("#c9d3e6").rounded(8)
-      .flex().flex_col().text_size(10).font_bold()
+  return div().absolute().left(x).top(y).w(120)
+    .child(div().w(120).p(5).pt(6).bg(PAPER).border_3().border_color("#c9d3e6").rounded(8)
+      .flex().flex_col().text_size(8).font_bold()
       .children(rows.filter(([, , show]) => show !== false).map(([color, text]) => div().text_color(color).child(text))))
-    .child(div().absolute().left(20).bottom(-4).w(110).h(5).rounded(2).bg("#b9c4da"))
-    .child(div().absolute().left(34).bottom(-2).w(14).h(4).rounded(2).bg("#f08fa8"))
-    .child(div().absolute().left(52).bottom(-2).w(14).h(4).rounded(2).bg("#7fb8f0"))
-    .child(A.still("t-heart", 150 - A.w("t-heart") - 2, A.h("t-heart") - 5))
-    .child(A.still("t-star", 150 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
+    .child(div().absolute().left(16).bottom(-4).w(88).h(5).rounded(2).bg("#b9c4da"))
+    .child(div().absolute().left(27).bottom(-2).w(11).h(4).rounded(2).bg("#f08fa8"))
+    .child(div().absolute().left(42).bottom(-2).w(11).h(4).rounded(2).bg("#7fb8f0"))
+    .child(A.still("t-heart", 120 - A.w("t-heart") - 2, A.h("t-heart") - 5))
+    .child(A.still("t-star", 120 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
 }
 
 // "DAYS SINCE LAST INCIDENT", flipped back to a blinking 0 while someone is blocked.
