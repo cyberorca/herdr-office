@@ -168,6 +168,12 @@ export default class Office extends View {
     const taken = new Set(Object.values(this.who));
     for (const a of list) {
       if (this.who[a.address]) continue;
+      // An agent named "acro" is always Acro (not in the random cast).
+      if (/\bacro\b/i.test(`${a.space_name ?? ""} ${a.tab_name ?? ""}`) && !taken.has("acro")) {
+        this.who[a.address] = "acro";
+        taken.add("acro");
+        continue;
+      }
       let i = A.hashOf(a.address) % A.CAST.length;
       for (let n = 0; n < A.CAST.length && taken.has(A.CAST[i]); n++) i = (i + 1) % A.CAST.length;
       this.who[a.address] = A.CAST[i];
