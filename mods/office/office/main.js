@@ -7,13 +7,18 @@
 // dark, the windows show the real weather, and the office decorates for the season.
 // Hover anyone to see what they're working on; click them to go to their terminal.
 import { View, div, svg } from "gpui-kit";
-import { agents, terminals, spaces, panes, shared, run, setAgentOrder } from "herdr";
+import { agents, terminals, spaces, panes, shared, run, setAgentOrder, exec, checking } from "herdr";
 import * as A from "./art.js";
 import * as D from "./decor.js";
 
 // Real weather in the windows. Off by default: it sends your IP address to ipapi.co for a
 // rough location, then asks Open-Meteo for the current conditions there.
 const WEATHER = false;
+// Lo-fi radio by the couch: click it to play or stop. Off until you click. It plays a stream from
+// SomaFM (Groove Salad, chilled ambient beats) with ffplay, so it contacts somafm.com when on.
+const RADIO_URL = "https://ice1.somafm.com/groovesalad-128-mp3";
+const RADIO_VOLUME = 35; // 0 to 100
+const RADIO_TAG = "herdr-office-radio";
 const WALK_SPEED = 0.16; // px per ms
 const CAT_SPEED = 0.12;
 const NAP_AFTER = 10 * 60 * 1000;
@@ -31,7 +36,7 @@ const PIZZA_CHAT = ["🍕", "nom", "pizza!", "🍕", "best day", "nom nom"];
 const CODE = ["#7fd1b9", "#f2b866", "#9aa8ff", "#e88fb0"];
 const CONFETTI = ["#e05252", "#e0b43d", "#58b368", "#3d8be0", "#9b6bdc", "#e05c8c"];
 // Pictures on the wall; some have something to say.
-const PICTURES = [["pic-boat", "SHIP IT"], ["pic-cat"], ["pic-rocket", "LGTM"], ["pic-rainbow"], ["pic-heart", "BE KIND TO\nYOUR AGENTS"], ["pic-sun"], ["pic-duck", "push --force?\nno."], ["pic-pizza"]];
+const PICTURES = [["pic-dt1", "DREAM THEATER"], ["pic-dt2", "METROPOLIS\nPT. 2"], ["pic-dt3"]];
 // What fills the wall either side of the room when the strip is wide, in this order.
 const WALL_FURNITURE = ["bookshelf", "fishtank", "claw", "vending", "fridge", "arcade", "lemontree", "printer", "snackcart", "coatrack", "armchair", "globe", "bonsai", "teatable", "catbox", "palm"];
 const HANGING = ["hang-ivy", "hang-pink"];
@@ -112,12 +117,46 @@ export default class Office extends View {
     this.now = new Date();
     this.incident = loadNumber("office.incident") ?? Date.now();
     saveNumber("office.incident", this.incident);
+    this.radioOn = false;
+    if (!checking()) cx.spawn(async (cx) => { // a stream from before a reload may still be playing
+      try { const r = await exec("pgrep", ["-f", RADIO_TAG]); this.radioOn = r.code === 0 && r.stdout.trim() !== ""; cx.notify(); } catch {}
+    });
     cx.timer.every(30000, (cx) => { this.now = new Date(); cx.notify(); });
     cx.timer.every(9000, (cx) => { if (this.wanderCat()) cx.notify(); });
     if (WEATHER) {
       this.refreshWeather(cx);
       cx.timer.every(30 * 60 * 1000, (cx) => this.refreshWeather(cx));
     }
+  }
+
+  toggleRadio(cx) {
+    const on = !this.radioOn;
+    this.radioOn = on;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        await exec("pkill", ["-f", RADIO_TAG]);
+      } catch {}
+      if (!on) return;
+      try {
+        await exec("sh", ["-c", `PATH="$PATH:/opt/homebrew/bin:/usr/local/bin" nohup ffplay -nodisp -loglevel quiet -volume ${RADIO_VOLUME} -window_title ${RADIO_TAG} '${RADIO_URL}' >/dev/null 2>&1 &`]);
+      } catch { this.radioOn = false; cx.notify(); }
+    });
+  }
+
+  // The lo-fi radio on the first window's sill; music notes drift up from it while it plays.
+  radio(x, bottom) {
+    const S = A.S, top = bottom - A.h("t-radio");
+    const note = (ch, dx, color, period) => div().absolute().left(x + dx * S).top(top).text_size(S * 7).text_color(color).child(ch)
+      .loop("top", { from: top - 2 * S, to: top - 26 * S, period, easing: "linear" })
+      .loop("opacity", { from: 1, to: 0, period, easing: "linear" });
+    return [
+      div().id("radio").absolute().left(x).top(top).w(A.w("t-radio")).h(A.h("t-radio")).cursor_pointer()
+        .tooltip(this.radioOn ? "Lo-fi radio: playing (click to stop)" : "Lo-fi radio (click to play)")
+        .on_click((_e, cx) => this.toggleRadio(cx))
+        .child(A.still("t-radio", 0, A.h("t-radio"))),
+      ...(this.radioOn ? [note("♪", 6, "#e05f8a", 2600), note("♫", 12, "#5aa0e0", 3100), note("♪", 17, "#7bc47f", 3600)] : []),
+    ];
   }
 
   refreshWeather(cx) {
@@ -174,6 +213,9 @@ export default class Office extends View {
         taken.add("acro");
         continue;
       }
+      // Some spaces always have their own look: Donz (Laravel), and the CTO's own session.
+      const pinned = { donz: "donz", "pete (laravel)": "donz", "herdr-office": "acro" }[(a.space_name ?? "").toLowerCase()];
+      if (pinned && !taken.has(pinned)) { this.who[a.address] = pinned; taken.add(pinned); continue; }
       let i = A.hashOf(a.address) % A.CAST.length;
       for (let n = 0; n < A.CAST.length && taken.has(A.CAST[i]); n++) i = (i + 1) % A.CAST.length;
       this.who[a.address] = A.CAST[i];
@@ -422,7 +464,8 @@ export default class Office extends View {
           els.push(D.against(furniture.shift(), x, base));
           x += A.w(name) + 16;
         } else if (x + 120 < W - 8) {
-          els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
+          if (windows === 0) els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++), ...this.radio(x + 12 * A.S, 18 + winH - 3));
+          else els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
           x += 136;
         } else break;
         continue;
@@ -432,7 +475,8 @@ export default class Office extends View {
       else if (k % 5 === 4) {
         const pic = PICTURES[pictures++ % PICTURES.length];
         els.push(D.picture(x + 60 - A.w(pic[0]) / 2, 22, pic));
-      } else els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
+      } else if (windows === 0) els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++), ...this.radio(x + 12 * A.S, 18 + winH - 3));
+      else els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
       const gap = x + 170;
       if (!busy.some(([a, b]) => gap + 30 > a && gap - 30 < b) && gap + 30 < g.end)
         els.push(D.hanging(HANGING[k % HANGING.length], gap - A.w(HANGING[k % HANGING.length]) / 2));
