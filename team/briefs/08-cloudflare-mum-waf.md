@@ -1,4 +1,4 @@
-# Brief 08: Cloudflare bot traffic, mumcentral / mumspantry (opsSec)
+# Brief 08: Cloudflare bot traffic, mumcentral / mumspantry (Haxor, opsSec)
 
 Client: Australian client (Belinda). Zones: `mumcentral.com.au`, `mumspantry.com.au`. Keep this client separate from KLY in all output.
 
@@ -38,4 +38,4 @@ On 2026-12-10 GA showed 3,727 users, only 438 Australian. The rest (US, UK, DE, 
 - Free plan has no "Log" action: rules go live immediately, so deploy one at a time and watch Security Events right after.
 
 ## Reporting
-Per `Team/Working Rules.md`: result first, short. Mark numbers VERIFIED (API/dashboard) or UNVERIFIED. Write a dated line in `Daily/<date>.md`, update the project note, overwrite `Team/Handoff/opsSec.md`. Client-facing text, if any, is drafted for the CTO in first person singular ("I"), diplomatic, English; the CTO sends it. End with `DONE: <path>` or `BLOCKED: <need>`.
+Per `Team/Working Rules.md`: result first, short. Mark numbers VERIFIED (API/dashboard) or UNVERIFIED. Write a dated line in `Daily/<date>.md`, update the project note, overwrite `Team/Handoff/Haxor.md`. Client-facing text, if any, is drafted for the CTO in first person singular ("I"), diplomatic, English; the CTO sends it. End with `DONE: <path>` or `BLOCKED: <need>`.
